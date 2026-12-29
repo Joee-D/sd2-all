@@ -4,14 +4,14 @@
 // 接口文档: https://api-docs.deepseek.com/zh-cn/api/get-user-balance
 // GET https://api.deepseek.com/user/balance
 // Authorization: Bearer <API Key>
-// 底层 HTTP 读取/解析由 sd2-common 的 sd2::readHttpResponse 提供。
+// 底层 HTTP 读取/解析由 src/common 的 sd2::readHttpResponse 提供。
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <SD2Common.h>
 
 #include "config.h"
-#include "cert.h"
+#include "DeepSeekCert.h"
 
 struct DeepSeekBalance {
     bool ok = false;            // 请求 + 解析是否成功
@@ -24,16 +24,20 @@ struct DeepSeekBalance {
     String error;               // 中文错误描述
 };
 
-static sd2::Https https(DIGICERT_GLOBAL_ROOT_G2_PEM, VERIFY_TLS_CERT);
+static sd2::Https &httpsClient() {
+    // 只在当前启用 DeepSeek 功能并实际发起请求时初始化证书对象
+    static sd2::Https https(DIGICERT_GLOBAL_ROOT_G2_PEM, VERIFY_TLS_CERT);
+    return https;
+}
 
 static bool fetchDeepSeekBalance(DeepSeekBalance &out, uint32_t timeout_ms = 8000) {
     out = DeepSeekBalance();
 
     sd2::HttpResponse resp;
     String error;
-    if (!https.get("api.deepseek.com", "/user/balance",
-                   DEEPSEEK_API_KEY, "SD2-DeepSeek-Balance/1.0",
-                   resp, error, timeout_ms)) {
+    if (!httpsClient().get("api.deepseek.com", "/user/balance",
+                           DEEPSEEK_API_KEY, "SD2-DeepSeek-Balance/1.0",
+                           resp, error, timeout_ms)) {
         out.error = error;
         return false;
     }

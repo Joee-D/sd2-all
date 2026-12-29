@@ -1,4 +1,4 @@
 .pio/
 .vscode/
 .DS_Store
-src/config.h
+config/config.h
